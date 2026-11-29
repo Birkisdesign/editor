@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Zapíše záplatu z tools/cfbu-extract.js do results.json.
+
+Použití:  python3 tools/merge_results.py patch.json [results.json]
+Vypíše jednu řádku se shrnutím změn; když se nic nezměnilo, vypíše „Beze změn.“ a soubor nepřepíše.
+"""
+import json
+import sys
+
+ROWS = {'zeny': 22, 'muzi': 26}
+
+
+def main():
+    patch_path = sys.argv[1]
+    res_path = sys.argv[2] if len(sys.argv) > 2 else 'results.json'
+    with open(res_path, encoding='utf-8') as f:
+        cur = json.load(f)
+    with open(patch_path, encoding='utf-8') as f:
+        patch = json.load(f)
+
+    # web se změnil (jiný počet zápasů) → nic nezapisuj
+    for sec, n in patch.get('n', {}).items():
+        if n != len(cur.get(sec, [])):
+            sys.exit(f'CHYBA: {sec} má na webu {n} zápasů, v results.json {len(cur.get(sec, []))} – nic nezapsáno.')
+
+    notes = []
+    for sec in ('zeny', 'muzi'):
+        rows = cur[sec]
+        for r in patch.get('rows', {}).get(sec, []):
+            if len(r) != 9:
+                sys.exit(f'CHYBA: řádek {r!r} nemá 9 polí – nic nezapsáno.')
+            i = next((k for k, x in enumerate(rows) if x[0] == r[0]), None)
+            if i is None:
+                sys.exit(f'CHYBA: kolo {r[0]} ({sec}) v results.json není – nic nezapsáno.')
+            old = rows[i]
+            if not r[8] and old[8]:
+                r[8] = old[8]
+            if r != old:
+                rows[i] = r
+                who = f"{'Ženy' if sec == 'zeny' else 'Muži'} {r[0]}. kolo {r[2]} – {r[3]}"
+                if r[4] != old[4] or r[7] != old[7]:
+                    live = bool(r[4]) and r[7] != 'odehráno'
+                    notes.append(f"{who}: " + (f"živě {r[4]} ({r[7]})" if live else (r[4] or 'bez skóre')))
+                else:
+                    notes.append(f"{who}: upraveno")
+
+    zap = cur.get('zapasy', {})
+    changed_z = [k for k, v in patch.get('zapasy', {}).items() if zap.get(k) != v]
+    for k in changed_z:
+        zap[k] = patch['zapasy'][k]
+
+    if not notes and not changed_z:
+        print('Beze změn.')
+        return
+
+    out = {'updated': patch['updated'], 'zeny': cur['zeny'], 'muzi': cur['muzi'],
+           'zapasy': dict(sorted(zap.items()))}
+    with open(res_path, 'w', encoding='utf-8') as f:
+        f.write(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+    print('; '.join(notes) if notes else f'Doplněn průběh zápasů: {", ".join(changed_z)}')
+
+
+if __name__ == '__main__':
+    main()
