@@ -12,3 +12,5 @@ na Macu (úloha „Aktualizovat výsledky FBS Olomouc (grafika web)“, sama se 
 results.json: `zeny` / `muzi` = řádky `[kolo, datum, domácí, hosté, skóre, třetiny, id, stav, čas]`,
 `zapasy` = průběh podle id zápasu: `goly` `[čas, D/H, stav, střelec, asistence]`,
 `vylouceni` `[čas, D/H, hráč, minuty, přestupek]`, `strely` „domácí:hosté“, `hvezdy` `[domácí, hosté]`.
+4. `status.py ok | chyba "důvod"` – stav automatiky v `tools/status.json`; oznámení na telefon jen při první
+   chybě po úspěchu (vypíše NOTIFY), návrat do pořádku je tichý.
