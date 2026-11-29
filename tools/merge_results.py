@@ -2,13 +2,12 @@
 """Zapíše záplatu z tools/cfbu-extract.js do results.json.
 
 Použití:  python3 tools/merge_results.py patch.json [results.json]
+(patch.json = objekt {"sha256": …, "patch": {…}}, který vrátil tools/cfbu-extract.js)
 Vypíše jednu řádku se shrnutím změn; když se nic nezměnilo, vypíše „Beze změn.“ a soubor nepřepíše.
 """
+import hashlib
 import json
 import sys
-
-ROWS = {'zeny': 22, 'muzi': 26}
-
 
 def main():
     patch_path = sys.argv[1]
@@ -17,6 +16,12 @@ def main():
         cur = json.load(f)
     with open(patch_path, encoding='utf-8') as f:
         patch = json.load(f)
+    if 'patch' in patch:  # {sha256, patch} z tools/cfbu-extract.js → ověř, že se při přepisu nic nepoškodilo
+        canon = json.dumps(patch['patch'], ensure_ascii=False, separators=(',', ':'))
+        got = hashlib.sha256(canon.encode('utf-8')).hexdigest()
+        if patch.get('sha256') and got != patch['sha256']:
+            sys.exit('CHYBA: kontrolní součet nesedí – záplata se při přepisu do souboru změnila. Zkopíruj ji znovu přesně.')
+        patch = patch['patch']
 
     # web se změnil (jiný počet zápasů) → nic nezapisuj
     for sec, n in patch.get('n', {}).items():

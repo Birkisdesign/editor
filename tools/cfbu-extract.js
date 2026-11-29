@@ -1,6 +1,7 @@
 // Výsledky FBS Olomouc z ceskyflorbal.cz pro editor grafik (grafika.birkisdesign.cz).
 // Spouští se v kartě https://www.ceskyflorbal.cz/… ve vestavěném prohlížeči (web pouští jen běžný prohlížeč).
-// Vrátí krátkou „záplatu“ jen se změnami proti results.json na webu editoru; zapíše ji tools/merge_results.py.
+// Vrátí krátkou „záplatu“ jen se změnami proti results.json na webu editoru: objekt {sha256, patch};
+// ulož ho jako JSON do souboru a zapiš do results.json přes tools/merge_results.py (ověří kontrolní součet).
 const dec = s => String(s || '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 function parse(html) {
   const items = [];
@@ -51,8 +52,9 @@ function detail(html) {
   z.hvezdy = ['.MatchCenter-player-home', '.MatchCenter-player-quest'].map(q => cap(T(d.querySelector(q + ' .MatchCenter-player-title strong'))));
   return z;
 }
-// datum „NE, 29. 11.“ → Date (sezóna 2026/27: červenec–prosinec 2026, leden–červen 2027)
-const dateOf = s => { const m = /(\d+)\.\s*(\d+)\./.exec(s || ''); return m ? new Date(+m[2] >= 7 ? 2026 : 2027, +m[2] - 1, +m[1]) : null; };
+// datum „NE, 29. 11.“ → Date (sezóna: červenec–prosinec = rok začátku sezóny, leden–červen = rok poté)
+const SY = new Date().getMonth() >= 6 ? new Date().getFullYear() : new Date().getFullYear() - 1;
+const dateOf = s => { const m = /(\d+)\.\s*(\d+)\./.exec(s || ''); return m ? new Date(+m[2] >= 7 ? SY : SY + 1, +m[2] - 1, +m[1]) : null; };
 const cur = await (await fetch('https://grafika.birkisdesign.cz/results.json?t=' + Date.now(), { cache: 'no-store' })).json();
 const patch = { updated: new Date().toISOString(), n: {}, rows: {}, zapasy: {} };
 for (const [k, c] of [['zeny', '8XW1'], ['muzi', '8XM2']]) {
@@ -73,4 +75,7 @@ for (const [k, c] of [['zeny', '8XW1'], ['muzi', '8XM2']]) {
     if (JSON.stringify(r) !== JSON.stringify(old)) patch.rows[k].push(r);
   }
 }
-JSON.stringify(patch)
+// kontrolní součet, ať se záplata při přepisu do souboru nepoškodí (ověřuje ho merge_results.py)
+const sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(patch))))]
+  .map(b => b.toString(16).padStart(2, '0')).join('');
+({ sha256, patch })

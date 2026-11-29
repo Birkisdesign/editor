@@ -1,0 +1,14 @@
+# Výsledky z ceskyflorbal.cz → results.json
+
+ceskyflorbal.cz pouští jen běžný prohlížeč, proto výsledky čte úloha v Claude přes vestavěný prohlížeč
+na Macu (úloha „Aktualizovat výsledky FBS Olomouc (grafika web)“, sama se plánuje kolem zápasů).
+
+1. `cfbu-extract.js` – spustí se v kartě www.ceskyflorbal.cz; vrátí `{sha256, patch}` se změnami proti
+   results.json na webu (skóre, třetiny, stav, čas začátku) a s průběhem zápasů (góly se střelci
+   a asistencemi, vyloučení, střely, hvězdy zápasu).
+2. `merge_results.py patch.json results.json` – ověří kontrolní součet a zapíše změny.
+3. `plan.py results.json` – řekne, kdy úlohu spustit příště (během zápasu po 20 min, ke konci po 10 min).
+
+results.json: `zeny` / `muzi` = řádky `[kolo, datum, domácí, hosté, skóre, třetiny, id, stav, čas]`,
+`zapasy` = průběh podle id zápasu: `goly` `[čas, D/H, stav, střelec, asistence]`,
+`vylouceni` `[čas, D/H, hráč, minuty, přestupek]`, `strely` „domácí:hosté“, `hvezdy` `[domácí, hosté]`.
