@@ -82,6 +82,8 @@ for (const [k, c, cup] of [['zeny', '8XW1', false], ['muzi', '8XM2', false], ['p
 // počítá se z JSONu se seřazenými klíči, takže nezáleží na pořadí klíčů při přepisu
 const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']'
   : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
-const sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canon(patch))))]
+const hex = async str => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)))]
   .map(b => b.toString(16).padStart(2, '0')).join('');
-({ sha256, patch })
+// sha256_core = jen liga (bez poháru) – kdyby se při přepisu vynechaly klíče full / n.pohar_muzi, liga se zapíše i tak
+const core = { updated: patch.updated, n: { zeny: patch.n.zeny, muzi: patch.n.muzi }, rows: patch.rows, zapasy: patch.zapasy };
+({ sha256: await hex(canon(patch)), sha256_core: await hex(canon(core)), patch })

@@ -16,12 +16,20 @@ def main():
         cur = json.load(f)
     with open(patch_path, encoding='utf-8') as f:
         patch = json.load(f)
-    if 'patch' in patch:  # {sha256, patch} z tools/cfbu-extract.js → ověř, že se při přepisu nic nepoškodilo
-        canon = json.dumps(patch['patch'], ensure_ascii=False, separators=(',', ':'), sort_keys=True)
-        got = hashlib.sha256(canon.encode('utf-8')).hexdigest()
-        if patch.get('sha256') and got != patch['sha256']:
-            sys.exit('CHYBA: kontrolní součet nesedí – záplata se při přepisu do souboru změnila. Zkopíruj ji znovu přesně.')
-        patch = patch['patch']
+    if 'patch' in patch:  # {sha256, sha256_core, patch} z tools/cfbu-extract.js → ověř, že se při přepisu nic nepoškodilo
+        p = patch['patch']
+        canon = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+        sha = lambda o: hashlib.sha256(canon(o).encode('utf-8')).hexdigest()
+        if patch.get('sha256') and sha(p) != patch['sha256']:
+            # vynechaný pohár (full / n.pohar_muzi) nevadí – stačí, když sedí ligová část
+            core = {'updated': p.get('updated'), 'n': {k: v for k, v in p.get('n', {}).items() if k in ('zeny', 'muzi')},
+                    'rows': {k: v for k, v in p.get('rows', {}).items() if k in ('zeny', 'muzi')}, 'zapasy': p.get('zapasy', {})}
+            if patch.get('sha256_core') and sha(core) == patch['sha256_core']:
+                p = dict(core)
+                print('(pohár v záplatě chyběl – zapsána jen liga)')
+            else:
+                sys.exit('CHYBA: kontrolní součet nesedí – záplata se při přepisu do souboru změnila. Zkopíruj ji znovu přesně.')
+        patch = p
 
     # web se změnil (jiný počet ligových zápasů) → nic nezapisuj; pohár se rozrůstá, ten se nekontroluje
     for sec, n in patch.get('n', {}).items():
