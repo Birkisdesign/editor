@@ -10,6 +10,8 @@ na Macu (úloha „Aktualizovat výsledky FBS Olomouc (grafika web)“, sama se 
 3. `plan.py results.json` – řekne, kdy úlohu spustit příště (během zápasu po 20 min, ke konci po 10 min).
 
 results.json: `zeny` / `muzi` = řádky `[kolo, datum, domácí, hosté, skóre, třetiny, id, stav, čas]`,
+`pohar_muzi` = zápasy FBS Olomouc v Poháru ČF mužů (8XMP) ve stejném tvaru, kolo je text („osmifinále“),
+řádky se párují podle id a přibývají další kola,
 `zapasy` = průběh podle id zápasu: `goly` `[čas, D/H, stav, střelec, asistence]`,
 `vylouceni` `[čas, D/H, hráč, minuty, přestupek]`, `strely` „domácí:hosté“, `hvezdy` `[domácí, hosté]`.
 4. `status.py ok | chyba "důvod"` – stav automatiky v `tools/status.json`; oznámení na telefon jen při první

@@ -38,7 +38,7 @@ def main():
     season = now.year if now.month >= 7 else now.year - 1
     cands = []  # (čas, důvod)
     next_start = None  # začátek nejbližšího budoucího zápasu se známým časem
-    for sec in ('zeny', 'muzi'):
+    for sec in ('zeny', 'muzi', 'pohar_muzi'):
         for r in data.get(sec, []):
             m = re.search(r'(\d+)\.\s*(\d+)\.', r[1] or '')
             if not m or r[7] == 'odehráno':
@@ -47,7 +47,7 @@ def main():
             day = datetime(season if mon >= 7 else season + 1, mon, d, tzinfo=TZ)
             t = re.match(r'^(\d{1,2}):(\d{2})$', r[8] or '')
             start = at(day, int(t.group(1)), int(t.group(2))) if t else None
-            who = f"{'ženy' if sec == 'zeny' else 'muži'} {r[0]}. kolo"
+            who = {'zeny': f'ženy {r[0]}. kolo', 'muzi': f'muži {r[0]}. kolo'}.get(sec, f'pohár mužů – {r[0]}')
             if start:
                 if now < start + timedelta(minutes=18):
                     cands.append((start + timedelta(minutes=20), f'{who}: první kontrola po začátku'))

@@ -3,19 +3,20 @@
 // Vrátí krátkou „záplatu“ jen se změnami proti results.json na webu editoru: objekt {sha256, patch};
 // ulož ho jako JSON do souboru a zapiš do results.json přes tools/merge_results.py (ověří kontrolní součet).
 const dec = s => String(s || '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-function parse(html) {
+// cup = pohár: kolo je text („osmifinále“, „4. kolo“, „Vrcholová část“), bere se jen FBS Olomouc
+function parse(html, cup) {
   const items = [];
   html.split(/<div class="Match(?: [^"]*)?">/).slice(1).forEach(ch => {
     const names = [], re = /<p class="Match-teamName">([^<]*)</g; let m;
     while ((m = re.exec(ch))) names.push(dec(m[1]));
-    if (names.length < 2 || !/Olomouc/.test(names.join('|'))) return;
+    if (names.length < 2 || !(cup ? names.includes('FBS Olomouc') : /Olomouc/.test(names.join('|')))) return;
     const g = r => { const x = r.exec(ch); return x ? dec(x[1]) : ''; };
     const link = /\/match\/detail\/default\/(\d+)">\s*([^<]*?)\s*</.exec(ch);
     const center = (/Match-centerContent[\s\S]*?<\/div>/.exec(ch) || [''])[0];
     const sc = /Match-score/.test(center) && link ? dec(link[2]) : '';
     const tm = /Match-startTime/.test(center) && link ? dec(link[2]) : '';
     const st = g(/Match-status">([^<]*)</);
-    items.push([g(/Match-round">(\d+)/), g(/<time class="Match-date"[^>]*>([^<]*)</), names[0], names[1], sc, '', link ? link[1] : '',
+    items.push([cup ? g(/Match-round">([^<]*)</) : g(/Match-round">(\d+)/), g(/<time class="Match-date"[^>]*>([^<]*)</), names[0], names[1], sc, '', link ? link[1] : '',
       sc ? (/odehr/.test(st) ? 'odehráno' : st) : '', tm === '00:00' ? '' : tm]);
   });
   return items;
@@ -56,12 +57,13 @@ function detail(html) {
 const SY = new Date().getMonth() >= 6 ? new Date().getFullYear() : new Date().getFullYear() - 1;
 const dateOf = s => { const m = /(\d+)\.\s*(\d+)\./.exec(s || ''); return m ? new Date(+m[2] >= 7 ? SY : SY + 1, +m[2] - 1, +m[1]) : null; };
 const cur = await (await fetch('https://grafika.birkisdesign.cz/results.json?t=' + Date.now(), { cache: 'no-store' })).json();
-const patch = { updated: new Date().toISOString(), n: {}, rows: {}, zapasy: {} };
-for (const [k, c] of [['zeny', '8XW1'], ['muzi', '8XM2']]) {
-  const L = parse(await (await fetch('/competition/detail/matches/' + c, { cache: 'no-store' })).text());
+const patch = { updated: new Date().toISOString(), n: {}, rows: {}, full: {}, zapasy: {} };
+// zeny/muzi: řádky podle kola; pohar_muzi (Pohár ČF mužů): řádky podle id zápasu, posílá se celý seznam (přibývají kola)
+for (const [k, c, cup] of [['zeny', '8XW1', false], ['muzi', '8XM2', false], ['pohar_muzi', '8XMP', true]]) {
+  const L = parse(await (await fetch('/competition/detail/matches/' + c, { cache: 'no-store' })).text(), cup);
   patch.n[k] = L.length; patch.rows[k] = [];
   for (const r of L) {
-    const old = (cur[k] || []).find(x => x[0] === r[0]) || [];
+    const old = (cur[k] || []).find(x => cup ? x[6] === r[6] : x[0] === r[0]) || [];
     const day = dateOf(r[1]), recent = day && Date.now() - day.getTime() < 7 * 864e5;
     if (r[4] && (recent || old[4] !== r[4] || old[7] !== r[7])) {
       const t = await (await fetch('/match/detail/default/' + r[6], { cache: 'no-store' })).text();
@@ -69,13 +71,17 @@ for (const [k, c] of [['zeny', '8XW1'], ['muzi', '8XM2']]) {
       const z = detail(t);
       // po konci zápasu ber skóre a stav z hlavičky zápasu (seznam se o pár minut opožďuje)
       if (/UKON/i.test(z.stav) && /^\d+:\d+/.test(z.skore)) { r[4] = z.skore; r[7] = 'odehráno'; }
-      if (JSON.stringify(z) !== JSON.stringify((cur.zapasy || {})[r[6]])) patch.zapasy[r[6]] = z;
+      if ((recent || /HRAJE/i.test(z.stav)) && JSON.stringify(z) !== JSON.stringify((cur.zapasy || {})[r[6]])) patch.zapasy[r[6]] = z;
     } else if (r[4]) r[5] = old[5] || '';
     if (!r[8] && old[8]) r[8] = old[8]; // u běžícího/odehraného zápasu web místo času ukazuje skóre
     if (JSON.stringify(r) !== JSON.stringify(old)) patch.rows[k].push(r);
   }
+  if (cup) { if (JSON.stringify(L) !== JSON.stringify(cur[k] || [])) patch.full[k] = L; delete patch.rows[k]; }
 }
-// kontrolní součet, ať se záplata při přepisu do souboru nepoškodí (ověřuje ho merge_results.py)
-const sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(patch))))]
+// kontrolní součet, ať se záplata při přepisu do souboru nepoškodí (ověřuje ho merge_results.py);
+// počítá se z JSONu se seřazenými klíči, takže nezáleží na pořadí klíčů při přepisu
+const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']'
+  : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
+const sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canon(patch))))]
   .map(b => b.toString(16).padStart(2, '0')).join('');
 ({ sha256, patch })

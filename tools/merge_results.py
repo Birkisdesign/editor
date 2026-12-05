@@ -17,15 +17,15 @@ def main():
     with open(patch_path, encoding='utf-8') as f:
         patch = json.load(f)
     if 'patch' in patch:  # {sha256, patch} z tools/cfbu-extract.js → ověř, že se při přepisu nic nepoškodilo
-        canon = json.dumps(patch['patch'], ensure_ascii=False, separators=(',', ':'))
+        canon = json.dumps(patch['patch'], ensure_ascii=False, separators=(',', ':'), sort_keys=True)
         got = hashlib.sha256(canon.encode('utf-8')).hexdigest()
         if patch.get('sha256') and got != patch['sha256']:
             sys.exit('CHYBA: kontrolní součet nesedí – záplata se při přepisu do souboru změnila. Zkopíruj ji znovu přesně.')
         patch = patch['patch']
 
-    # web se změnil (jiný počet zápasů) → nic nezapisuj
+    # web se změnil (jiný počet ligových zápasů) → nic nezapisuj; pohár se rozrůstá, ten se nekontroluje
     for sec, n in patch.get('n', {}).items():
-        if n != len(cur.get(sec, [])):
+        if sec in ('zeny', 'muzi') and n != len(cur.get(sec, [])):
             sys.exit(f'CHYBA: {sec} má na webu {n} zápasů, v results.json {len(cur.get(sec, []))} – nic nezapsáno.')
 
     notes = []
@@ -49,17 +49,37 @@ def main():
                 else:
                     notes.append(f"{who}: upraveno")
 
+    # pohár mužů: celý seznam zápasů FBS Olomouc (řádky podle id, přibývají další kola)
+    full_changed = False
+    for sec, rows in patch.get('full', {}).items():
+        if any(len(r) != 9 for r in rows):
+            sys.exit(f'CHYBA: {sec} má řádek, který nemá 9 polí – nic nezapsáno.')
+        old_rows = {r[6]: r for r in cur.get(sec, [])}
+        for r in rows:
+            old = old_rows.get(r[6])
+            if old and not r[8] and old[8]:
+                r[8] = old[8]
+            if r != old:
+                who = f"Pohár mužů – {r[0]} {r[2]} – {r[3]}"
+                live = bool(r[4]) and r[7] != 'odehráno'
+                notes.append(f"{who}: " + (f"živě {r[4]} ({r[7]})" if live else (r[4] or (f'{r[1]} {r[8]}'.strip() if not old else 'upraveno'))))
+        if rows != cur.get(sec):
+            cur[sec] = rows
+            full_changed = True
+
     zap = cur.get('zapasy', {})
     changed_z = [k for k, v in patch.get('zapasy', {}).items() if zap.get(k) != v]
     for k in changed_z:
         zap[k] = patch['zapasy'][k]
 
-    if not notes and not changed_z:
+    if not notes and not changed_z and not full_changed:
         print('Beze změn.')
         return
 
-    out = {'updated': patch['updated'], 'zeny': cur['zeny'], 'muzi': cur['muzi'],
-           'zapasy': dict(sorted(zap.items()))}
+    out = {'updated': patch['updated'], 'zeny': cur['zeny'], 'muzi': cur['muzi']}
+    if cur.get('pohar_muzi'):
+        out['pohar_muzi'] = cur['pohar_muzi']
+    out['zapasy'] = dict(sorted(zap.items()))
     with open(res_path, 'w', encoding='utf-8') as f:
         f.write(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
     print('; '.join(notes) if notes else f'Doplněn průběh zápasů: {", ".join(changed_z)}')
