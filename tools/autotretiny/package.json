@@ -1,0 +1,7 @@
+{
+  "name": "autotretiny",
+  "private": true,
+  "type": "module",
+  "description": "Automatika Třetin – grafika po třetině na Telegram (FBS Olomouc)",
+  "dependencies": { "playwright-core": "^1.48.0" }
+}
