@@ -4,14 +4,17 @@
 Použití:  python3 tools/merge_results.py patch.json [results.json]
 (patch.json = objekt {"sha256": …, "patch": {…}}, který vrátil tools/cfbu-extract.js)
 Vypíše jednu řádku se shrnutím změn; když se nic nezměnilo, vypíše „Beze změn.“ a soubor nepřepíše.
+S přepínačem --touch (tlačítko „↻ Hned“ v editoru) soubor zapíše vždy, aby editor poznal podle „updated“, že aktualizace doběhla.
 """
 import hashlib
 import json
 import sys
 
 def main():
-    patch_path = sys.argv[1]
-    res_path = sys.argv[2] if len(sys.argv) > 2 else 'results.json'
+    touch = '--touch' in sys.argv
+    args = [a for a in sys.argv[1:] if a != '--touch']
+    patch_path = args[0]
+    res_path = args[1] if len(args) > 1 else 'results.json'
     with open(res_path, encoding='utf-8') as f:
         cur = json.load(f)
     with open(patch_path, encoding='utf-8') as f:
@@ -82,7 +85,8 @@ def main():
 
     if not notes and not changed_z and not full_changed:
         print('Beze změn.')
-        return
+        if not touch:
+            return
 
     out = {'updated': patch['updated'], 'zeny': cur['zeny'], 'muzi': cur['muzi']}
     for k in ('pohar_muzi', 'juniori', 'juniorky'):
@@ -91,7 +95,8 @@ def main():
     out['zapasy'] = dict(sorted(zap.items()))
     with open(res_path, 'w', encoding='utf-8') as f:
         f.write(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
-    print('; '.join(notes) if notes else f'Doplněn průběh zápasů: {", ".join(changed_z)}')
+    if notes or changed_z or full_changed:
+        print('; '.join(notes) if notes else f'Doplněn průběh zápasů: {", ".join(changed_z)}')
 
 
 if __name__ == '__main__':
