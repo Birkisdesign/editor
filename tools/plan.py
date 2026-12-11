@@ -38,7 +38,7 @@ def main():
     season = now.year if now.month >= 7 else now.year - 1
     cands = []  # (čas, důvod)
     next_start = None  # začátek nejbližšího budoucího zápasu se známým časem
-    for sec in ('zeny', 'muzi', 'pohar_muzi'):
+    for sec in ('zeny', 'muzi', 'pohar_muzi', 'juniori', 'juniorky'):
         for r in data.get(sec, []):
             m = re.search(r'(\d+)\.\s*(\d+)\.', r[1] or '')
             if not m or r[7] == 'odehráno':

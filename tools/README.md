@@ -12,6 +12,7 @@ na Macu (úloha „Aktualizovat výsledky FBS Olomouc (grafika web)“, sama se 
 
 results.json: `zeny` / `muzi` = řádky `[kolo, datum, domácí, hosté, skóre, třetiny, id, stav, čas]`,
 `pohar_muzi` = zápasy FBS Olomouc v Poháru ČF mužů (8XMP) ve stejném tvaru, kolo je text („osmifinále“),
+`juniori` (CE liga juniorů, 8XJ1) a `juniorky` (1. liga juniorek, 8XD1) = zápasy FBS Olomouc stejně jako pohár (kolo je text „9. kolo“),
 řádky se párují podle id a přibývají další kola,
 `zapasy` = průběh podle id zápasu: `goly` `[čas, D/H, stav, střelec, asistence]`,
 `vylouceni` `[čas, D/H, hráč, minuty, přestupek]`, `strely` „domácí:hosté“, `hvezdy` `[domácí, hosté]`.

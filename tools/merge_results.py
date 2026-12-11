@@ -68,7 +68,7 @@ def main():
             if old and not r[8] and old[8]:
                 r[8] = old[8]
             if r != old:
-                who = f"Pohár mužů – {r[0]} {r[2]} – {r[3]}"
+                who = f"{ {'pohar_muzi': 'Pohár mužů', 'juniori': 'Junioři', 'juniorky': 'Juniorky'}.get(sec, sec)} – {r[0]} {r[2]} – {r[3]}"
                 live = bool(r[4]) and r[7] != 'odehráno'
                 notes.append(f"{who}: " + (f"živě {r[4]} ({r[7]})" if live else (r[4] or (f'{r[1]} {r[8]}'.strip() if not old else 'upraveno'))))
         if rows != cur.get(sec):
@@ -85,8 +85,9 @@ def main():
         return
 
     out = {'updated': patch['updated'], 'zeny': cur['zeny'], 'muzi': cur['muzi']}
-    if cur.get('pohar_muzi'):
-        out['pohar_muzi'] = cur['pohar_muzi']
+    for k in ('pohar_muzi', 'juniori', 'juniorky'):
+        if cur.get(k):
+            out[k] = cur[k]
     out['zapasy'] = dict(sorted(zap.items()))
     with open(res_path, 'w', encoding='utf-8') as f:
         f.write(json.dumps(out, ensure_ascii=False, separators=(',', ':')))

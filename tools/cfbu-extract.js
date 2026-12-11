@@ -59,7 +59,7 @@ const dateOf = s => { const m = /(\d+)\.\s*(\d+)\./.exec(s || ''); return m ? ne
 const cur = await (await fetch('https://grafika.birkisdesign.cz/results.json?t=' + Date.now(), { cache: 'no-store' })).json();
 const patch = { updated: new Date().toISOString(), n: {}, rows: {}, full: {}, zapasy: {} };
 // zeny/muzi: řádky podle kola; pohar_muzi (Pohár ČF mužů): řádky podle id zápasu, posílá se celý seznam (přibývají kola)
-for (const [k, c, cup] of [['zeny', '8XW1', false], ['muzi', '8XM2', false], ['pohar_muzi', '8XMP', true]]) {
+for (const [k, c, cup] of [['zeny', '8XW1', false], ['muzi', '8XM2', false], ['pohar_muzi', '8XMP', true], ['juniori', '8XJ1', true], ['juniorky', '8XD1', true]]) { // mládež: CE liga juniorů, 1. liga juniorek
   const L = parse(await (await fetch('/competition/detail/matches/' + c, { cache: 'no-store' })).text(), cup);
   patch.n[k] = L.length; patch.rows[k] = [];
   for (const r of L) {
