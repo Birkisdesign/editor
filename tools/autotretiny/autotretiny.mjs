@@ -3,13 +3,18 @@
 // „Po n. třetině“ a pošle ji na Telegram.
 // Spuštění: start.bat (nebo `node autotretiny.mjs`). Test nastavení: `node autotretiny.mjs --test`.
 // ID chatu pro config.json: napiš botovi zprávu a spusť `node autotretiny.mjs --chat`.
+// Výsledky do editoru (results.json): vysledky.mjs, zapne se s "githubToken" v config.json; test `node autotretiny.mjs --vysledky`.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createVysledky } from './vysledky.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const CFG = JSON.parse(fs.readFileSync(path.join(DIR, 'config.json'), 'utf8'));
+const CFG = (() => {
+  try { return JSON.parse(fs.readFileSync(path.join(DIR, 'config.json'), 'utf8').replace(/^\uFEFF/, '')); }
+  catch (e) { console.error('Chyba v config.json (zkontroluj uvozovky a čárky):', e.message); process.exit(1); }
+})();
 const EDITOR = CFG.editor || 'https://grafika.birkisdesign.cz/';
 const CF = 'https://www.ceskyflorbal.cz';
 const STATE_F = path.join(DIR, 'stav.json');
@@ -68,6 +73,13 @@ async function browser() {
   cfPage = pages[0] || await ctx.newPage(); await cfPage.goto(CF + '/', { waitUntil: 'domcontentloaded' });
   edPage = await ctx.newPage(); await edPage.goto(EDITOR, { waitUntil: 'domcontentloaded' });
 }
+// karta s ceskyflorbal.cz pro výsledky (vysledky.mjs); když ji někdo zavřel, otevři novou
+async function cfTab() {
+  await browser();
+  if (cfPage.isClosed()) { cfPage = await ctx.newPage(); await cfPage.goto(CF + '/', { waitUntil: 'domcontentloaded' }); }
+  return cfPage;
+}
+const V = createVysledky({ cfg: CFG, editor: EDITOR, log, tgText, cfTab }); // null = bez githubToken (výsledky vypnuté)
 // stav zápasu: ze seznamu soutěže (Match-status „Po 1. třetině“) a z hlavičky zápasu (třetiny, skóre)
 async function matchState(m) {
   return await cfPage.evaluate(async ({ comp, id }) => {
@@ -124,10 +136,16 @@ if (process.argv.includes('--test')) {
   catch (e) { log('Test selhal:', e.message); }
   await ctx.close(); process.exit(0);
 }
+if (process.argv.includes('--vysledky')) {
+  if (!V) { console.log('V config.json chybí "githubToken" – viz NAVOD.md, část Výsledky do editoru.'); process.exit(1); }
+  try { log('Výsledky zapsány do editoru:', await V.once()); }
+  catch (e) { log('Výsledky se nepodařilo aktualizovat:', e.message); }
+  await ctx?.close(); process.exit(0);
+}
 
 /* ---------- hlavní smyčka ---------- */
-log('Automatika Třetin běží. Okno Edge nezavírej (může být minimalizované).');
-await tgText('Automatika Třetin spuštěna ✅');
+log('Automatika Třetin běží. Okno Edge nezavírej (může být minimalizované).' + (V ? ' Výsledky do editoru: zapnuto.' : ''));
+await tgText('Automatika Třetin spuštěna ✅' + (V ? '\nVýsledky do editoru: zapnuto (/vysledky = aktualizovat hned)' : ''));
 for (;;) {
   let wait = 10 * 60e3;
   try {
@@ -153,5 +171,6 @@ for (;;) {
     log('Chyba smyčky:', e.message); wait = 60e3;
     if (/Target|closed|crash/i.test(e.message)) { try { await ctx?.close(); } catch (er) {} ctx = null; }
   }
-  await sleep(wait);
+  if (V) { await V.tick(); wait = Math.min(wait, V.nextIn()); } // výsledky do editoru (sama hlídá, kdy je čas)
+  await (V ? V.idle(wait) : sleep(wait)); // V.idle mezitím poslouchá /vysledky na Telegramu
 }

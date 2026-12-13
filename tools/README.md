@@ -1,7 +1,12 @@
 # Výsledky z ceskyflorbal.cz → results.json
 
-ceskyflorbal.cz pouští jen běžný prohlížeč, proto výsledky čte úloha v Claude přes vestavěný prohlížeč
-na Macu (úloha „Aktualizovat výsledky FBS Olomouc (grafika web)“, sama se plánuje kolem zápasů).
+ceskyflorbal.cz pouští jen běžný prohlížeč. Výsledky proto čte:
+- **skript na PC** – `autotretiny/vysledky.mjs` v Automatice Třetin (Edge přes Playwright, zápis přes GitHub API
+  s tokenem v `config.json`; během zápasu každé 2 min, jinak po 30 min; ručně `/vysledky` botovi), viz `autotretiny/NAVOD.md`,
+- nebo úlohy v Claude přes vestavěný prohlížeč na Macu („Výsledky FBS – zápas …“, „… mládež po víkendu“).
+
+Obě cesty používají stejný `cfbu-extract.js`; slučování dělá `merge_results.py`, ve skriptu na PC jeho přepis
+do JS (`merge()` ve `vysledky.mjs` – při změně jednoho uprav i druhý).
 
 1. `cfbu-extract.js` – spustí se v kartě www.ceskyflorbal.cz; vrátí `{sha256, sha256_core, patch}` se změnami proti
    results.json na webu (skóre, třetiny, stav, čas začátku) a s průběhem zápasů (góly se střelci
