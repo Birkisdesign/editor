@@ -18,3 +18,8 @@ a `PPPKEY` (rozšíření Přátelé Pepovy Pleše). Do repozitáře se nikdy ne
 
 Přihlašovací stránka (nezamčená část `index.html`) pustí účet „jen PPP“ do `ppp.bin`, ostatní do bloku `bdapp`.
 Růžový vzhled PPP se počítá v prohlížeči z hlavních stylů (`window.bdTheme`) – po změně stylů se nic negeneruje.
+
+**Pozor – přihlašovací stránka:** když se `index.html` sestavuje znovu z původní šablony přihlášení (starý `build_shell.py`),
+vypadne z něj načítání `ppp.bin` a účty „jen PPP“ se nepřihlásí. Po takovém sestavení vždy spustit
+`python3 tools/editor/patch_shell_ppp.py index.html tools/editor/ppp-96.webp` (před `bdcrypt.py seal`).
+Kontrola: v nezamčené části `index.html` musí být `ppp.bin` a `pppkey`.
