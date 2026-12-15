@@ -94,9 +94,9 @@ html.ppp .edge-top{background:#3f1028}
     <label class="fl" for="nick" id="nickL">Jméno</label>
     <input id="nick" name="username" autocomplete="username" autocapitalize="words" spellcheck="false" required>
     <label class="fl" for="pass">Heslo</label>
-    <div class="pw"><input id="pass" name="password" type="password" autocomplete="current-password" required><button type="button" class="eye" data-for="pass" aria-label="Zobrazit heslo"></button></div>
+    <div class="pw"><input id="pass" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required><button type="button" class="eye" data-for="pass" aria-label="Zobrazit heslo"></button></div>
     <div id="pass2w" hidden><label class="fl" for="pass2">Heslo znovu</label>
-      <div class="pw"><input id="pass2" type="password" autocomplete="new-password"><button type="button" class="eye" data-for="pass2" aria-label="Zobrazit heslo"></button></div></div>
+      <div class="pw"><input id="pass2" name="password2" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="eye" data-for="pass2" aria-label="Zobrazit heslo"></button></div></div>
     <div id="klicw" hidden><label class="fl" for="klic">Tajné slovo z Apps Scriptu</label>
       <input id="klic" type="password" autocomplete="off"></div>
     <label class="rem" id="remw"><input type="checkbox" id="rem" checked> Zůstat přihlášen</label>
