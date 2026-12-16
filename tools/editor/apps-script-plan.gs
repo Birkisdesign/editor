@@ -52,15 +52,22 @@ function pppWeb() {
   const [rm, rg] = UrlFetchApp.fetchAll([Object.assign({ url: PPP_WEB + '/matches.php' }, o), Object.assign({ url: PPP_WEB + '/groups.php' }, o)]);
   if (rm.getResponseCode() !== 200) return { error: 'web turnaje ' + rm.getResponseCode() };
   const ids = []; rm.getContentText().replace(/match\.php\?id=(\d+)/g, (m, id) => { if (ids.indexOf(id) < 0) ids.push(id); return m; });
-  const rs = ids.length ? UrlFetchApp.fetchAll(ids.map(id => Object.assign({ url: PPP_WEB + '/match-data.php?id=' + id, headers: { Accept: 'application/json' } }, o))) : [];
+  const req = id => Object.assign({ url: PPP_WEB + '/match-data.php?id=' + id, headers: { Accept: 'application/json' } }, o);
   const side = s => s ? { name: String(s.name || ''), score: s.score == null ? null : s.score, winner: !!s.winner } : { name: '', score: null, winner: false };
-  const matches = [];
-  rs.forEach(r => {
-    if (r.getResponseCode() !== 200) return;
-    try { const j = JSON.parse(r.getContentText()), m = j && j.match; if (m) matches.push({ id: m.id, date: m.date, time: m.time, type: m.type, status: m.status, period: m.periodLabel, home: side(m.home), away: side(m.away) }); } catch (e) {}
-  });
-  const res = { matches: matches, groups: rg.getResponseCode() === 200 ? pppGroups(rg.getContentText()) : {}, t: Date.now() };
-  try { c.put('pppweb', JSON.stringify(res), 30); } catch (e) {}
+  const parse = r => {
+    try { if (!r || r.getResponseCode() !== 200) return null; const j = JSON.parse(r.getContentText()), m = j && j.match;
+      return m ? { id: m.id, date: m.date, time: m.time, type: m.type, status: m.status, period: m.periodLabel, home: side(m.home), away: side(m.away) } : null; } catch (e) { return null; }
+  };
+  let got = [];
+  try { got = ids.length ? UrlFetchApp.fetchAll(ids.map(req)).map(parse) : []; } catch (e) { got = ids.map(() => null); }
+  // web turnaje občas na hromadný dotaz neodpoví u všech zápasů → chybějící načíst znovu po jednom
+  for (let k = 0; k < 3 && got.some(x => !x); k++) {
+    if (k) Utilities.sleep(500);
+    got = got.map((x, i) => { if (x) return x; try { return parse(UrlFetchApp.fetch(req(ids[i]).url, req(ids[i]))); } catch (e) { return null; } });
+  }
+  const matches = got.filter(Boolean), missing = ids.filter((id, i) => !got[i]);
+  const res = { matches: matches, missing: missing, groups: rg.getResponseCode() === 200 ? pppGroups(rg.getContentText()) : {}, t: Date.now() };
+  try { c.put('pppweb', JSON.stringify(res), missing.length ? 5 : 30); } catch (e) {}
   return res;
 }
 function pppGroups(html) {
