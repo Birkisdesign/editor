@@ -69,7 +69,7 @@ for lay in L:
             # díry patří k obrysům znaku
             parts = ms + [Q for Q in polys if Q['hole'] and Q['parent'] is not None and id(polys[Q['parent']]) in ids]
             c.update(ch=ch, y0=min(P['b'][1] for P in ms), y1=max(P['b'][3] for P in ms), parts=parts)
-        nodesc = [c['y1'] for c in cl if c['ch'] not in 'pgjqy,;()/|+×-–#&%' ] or [c['y1'] for c in cl]
+        nodesc = [c['y1'] for c in cl if c['ch'] not in 'pgjqy,;()/|+×-–#&%·„“"\'' ] or [c['y1'] for c in cl]
         base = float(np.median(nodesc))
         rowsinfo.append((cl, base))
     capc = [base - c['y0'] for cl, base in rowsinfo for c in cl if c['ch'] in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789']
