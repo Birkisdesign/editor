@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 JS = r"""(svgText)=>{
   const doc=new DOMParser().parseFromString(svgText,'image/svg+xml'); const svg=doc.documentElement;
   document.body.innerHTML=''; const live=document.importNode(svg,true); document.body.appendChild(live);
-  const els=[...live.querySelectorAll('g[data-ge-gtext]')].filter(e=>/^[AB]$/.test(e.getAttribute('data-ge-text')||'') && /181,\s*26,\s*114/.test(e.getAttribute('style')||''));
+  const els=[...live.querySelectorAll('g[data-ge-gtext]')].filter(e=>/^[AB1]$/.test(e.getAttribute('data-ge-text')||'') && /181,\s*26,\s*114/.test(e.getAttribute('style')||''));
   const NS='http://www.w3.org/2000/svg'; let defs=live.querySelector('defs'); if(!defs){defs=document.createElementNS(NS,'defs'); live.insertBefore(defs,live.firstChild);}
   const out=[];
   els.forEach((e,i)=>{
